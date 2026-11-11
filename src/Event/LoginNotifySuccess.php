@@ -14,7 +14,7 @@ class LoginNotifySuccess extends NotificationEvent {
 	/**
 	 * @var UserIdentity
 	 */
-	private $target;
+	protected $target;
 
 	/**
 	 * @param array $info
@@ -29,6 +29,16 @@ class LoginNotifySuccess extends NotificationEvent {
 	 */
 	public function getKey(): string {
 		return 'login-notify-success';
+	}
+
+	/**
+	 * @return Message
+	 */
+	public function getKeyMessage(): Message {
+		return Message::newFromKey(
+			'notification-loginnotify-login-success-email-subject',
+			$this->target->getName()
+		);
 	}
 
 	/**

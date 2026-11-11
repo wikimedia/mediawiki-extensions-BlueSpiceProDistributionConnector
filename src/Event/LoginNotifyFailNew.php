@@ -28,6 +28,16 @@ class LoginNotifyFailNew extends LoginNotifySuccess {
 	}
 
 	/**
+	 * @return Message
+	 */
+	public function getKeyMessage(): Message {
+		return Message::newFromKey(
+			'notification-loginnotify-login-fail-email-subject',
+			$this->target->getName(), $this->count
+		);
+	}
+
+	/**
 	 * @param IChannel $forChannel
 	 * @return Message
 	 */
