@@ -9,10 +9,13 @@ use MediaWiki\Storage\Hook\PageSaveCompleteHook;
 
 class TerminologyChangeObserver extends HookObserver implements PageSaveCompleteHook {
 
-	/** @var string */
-	private string $lingoPage = '';
+	/** @var string|null */
+	private ?string $lingoPage = null;
 
 	/**
+	 * Change observers are created on every request (`WikiRAG\InitializeChangeObservers`),
+	 * so the constructor must stay cheap: the terminology page name is only resolved on save.
+	 *
 	 * @param HookContainer $hookContainer
 	 */
 	public function __construct(
@@ -20,19 +23,28 @@ class TerminologyChangeObserver extends HookObserver implements PageSaveComplete
 	) {
 		parent::__construct( $hookContainer );
 		$hookContainer->register( 'PageSaveComplete', [ $this, 'onPageSaveComplete' ] );
-		// Unfortunately, Lingo offers no method to get the page name
-		$this->lingoPage =
-			$GLOBALS['wgexLingoPage'] ?:
-			Message::newFromKey( 'lingo-terminologypagename' )->inContentLanguage()->text();
-		$this->lingoPage = str_replace( ' ', '_', trim( $this->lingoPage ) );
 	}
 
 	/**
 	 * @inheritDoc
 	 */
 	public function onPageSaveComplete( $wikiPage, $user, $summary, $flags, $revisionRecord, $editResult ) {
-		if ( $this->lingoPage && $wikiPage->getTitle()->getPrefixedDBkey() === $this->lingoPage ) {
+		$lingoPage = $this->getLingoPage();
+		if ( $lingoPage && $wikiPage->getTitle()->getPrefixedDBkey() === $lingoPage ) {
 			$this->scheduler?->scheduleContextProvider( 'terminology' );
 		}
+	}
+
+	/**
+	 * @return string
+	 */
+	protected function getLingoPage(): string {
+		if ( $this->lingoPage === null ) {
+			// Unfortunately, Lingo offers no method to get the page name
+			$lingoPage = ( $GLOBALS['wgexLingoPage'] ?? '' ) ?:
+				Message::newFromKey( 'lingo-terminologypagename' )->inContentLanguage()->text();
+			$this->lingoPage = str_replace( ' ', '_', trim( $lingoPage ) );
+		}
+		return $this->lingoPage;
 	}
 }
